@@ -197,6 +197,11 @@ main{padding:8px max(22px, env(safe-area-inset-right)) 60px max(22px, env(safe-a
 .set-status{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
 .set-status .sdot{position:static;display:inline-block;box-shadow:none}
 .set-err{color:#d70015;font-size:13px;margin:0 0 10px}
+#wall.single{max-width:none;padding:0 0 calc(30px + env(safe-area-inset-bottom));min-height:calc(100dvh - 80px - env(safe-area-inset-top));display:flex;flex-direction:column;justify-content:center}
+.hscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:70px 0 24px}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .shelf{margin:0 22px;flex:none}
+.hscroll .shelf .books{padding-right:calc(18px * var(--S))}
 .empty-note{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
 
 /* ---------- Overlay / Reader ---------- */
@@ -713,10 +718,12 @@ function sorted(){
 
 /* ---------- Suche ---------- */
 let query = "";
+// Suche ohne Rücksicht auf Groß-/Kleinschreibung, Umlaute und Akzente (traum findet Träume)
+const fold = t => t.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function matches(b){
   if (!query) return true;
-  const hay = (b.title + " " + b.year + " " + ((COLORS.find(c=>c.id===(LEGACY[b.color]||b.color))||{}).name || "") + " " + colorHex(b.color) + " " + b.entries.map(e=>e.text).join(" ")).toLowerCase();
-  return query.toLowerCase().split(/\s+/).filter(Boolean).every(t => hay.includes(t));
+  const hay = fold(b.title + " " + b.year + " " + ((COLORS.find(c=>c.id===(LEGACY[b.color]||b.color))||{}).name || "") + " " + colorHex(b.color) + " " + b.entries.map(e=>e.text).join(" "));
+  return fold(query).split(/\s+/).filter(Boolean).every(t => hay.includes(t));
 }
 
 /* ---------- Regal zeichnen ---------- */
@@ -724,10 +731,11 @@ let scatterSeed = Math.floor(Math.random()*1e9);
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // Zufallsmodus: Bücher in kleinen Gruppen frei über alle Böden verteilen
-function scatterLayout(books, inner, minRows, gap){
+function scatterLayout(books, inner, minRows, gap, single = false){
   const R = rng(scatterSeed);
   const total = books.reduce((a,b) => a + dims(b).w + gap, 0);
-  let nRows = Math.max(minRows, Math.ceil(total * 1.8 / inner));
+  if (single) inner = Math.max(inner, Math.round(total * 1.9));   // ein langes Regal
+  let nRows = single ? 1 : Math.max(minRows, Math.ceil(total * 1.8 / inner));
   const groups = []; let i = 0;
   while (i < books.length){
     const n = Math.min(books.length - i, 1 + Math.floor(R()*R()*5)); // meist 1–2, manchmal bis 5
@@ -749,50 +757,84 @@ function scatterLayout(books, inner, minRows, gap){
         const x = xs.find(x => fits(row, x, w));
         if (x !== undefined){ row.push({x, w, books:g}); placed = true; break; }
       }
-      if (!placed) rows.push([{x:0, w, books:g}]);
+      if (!placed){
+        if (single){ const r0 = rows[0], x = r0.reduce((m,q) => Math.max(m, q.x + q.w + margin), 0); r0.push({x, w, books:g}); inner = Math.max(inner, x + w); }
+        else rows.push([{x:0, w, books:g}]);
+      }
     }
   }
+  rows.width = inner;
   return rows;
 }
 
+/* In der installierten App (Home-Bildschirm): ein einziges, langes Regal zum Wischen */
+const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || /[?&]app=1\b/.test(location.search);
 function renderShelves(){
   const wall = $("#wall");
+  const single = isApp();
+  wall.classList.toggle("single", single);
   const S = scale();
-  const inner = wall.clientWidth - parseFloat(getComputedStyle(wall).paddingLeft) - parseFloat(getComputedStyle(wall).paddingRight) - 36*S;
   const gap = 3*S;
-  const rowH = (240 + 46) * S;
-  const minRows = Math.max(3, Math.ceil((innerHeight - 90) / rowH));
-  const n = innerWidth <= 640 ? 3 : 6;
-  const shelf = inner_ => `<div class="shelf">${inner_}<div class="plate"></div><div class="brackets">${"<i></i>".repeat(n)}</div></div>`;
   let hits = 0;
   const spine = (b, extra="") => { const ok = matches(b); if (ok) hits++; return spineHTML(b, (ok ? "" : "dim ") + extra); };
+  const brackets = w => "<i></i>".repeat(Math.max(3, Math.round(w / 210)));
   let html;
 
-  if (prefs.sort === "random"){
-    const rows = scatterLayout(sorted(), inner, minRows, gap);
-    html = rows.map(r => shelf(`<div class="books scatter">${
-      r.map(g => `<div class="grp" style="left:${(g.x + 18*S).toFixed(1)}px">${g.books.map(b => spine(b)).join("")}</div>`).join("")
-    }</div>`)).join("");
-  } else {
-    const rows = []; let row = [], used = 0;
-    for (const b of sorted()){
-      const w = dims(b).w + gap;
-      if (row.length && used + w > inner){ rows.push(row); row = []; used = 0; }
-      row.push(b); used += w;
+  if (single){
+    const prev = wall.querySelector(".hscroll"), keep = prev ? prev.scrollLeft : 0;
+    const view = wall.clientWidth - 44 - 36*S;
+    let width, inner;
+    if (prefs.sort === "random"){
+      const rows = scatterLayout(sorted(), view, 1, gap, true);
+      width = rows.width;
+      inner = `<div class="books scatter">${rows[0].map(g => `<div class="grp" style="left:${(g.x + 18*S).toFixed(1)}px">${g.books.map(b => spine(b)).join("")}</div>`).join("")}</div>`;
+    } else {
+      const list = sorted();
+      width = Math.max(view, list.reduce((a,b) => a + dims(b).w + gap, 0));
+      inner = `<div class="books">${list.map((b, bi) => spine(b, (bi === list.length-1 && list.length > 2 && hash(b.id)%2===0) ? "lean" : "")).join("")}</div>`;
     }
-    if (row.length) rows.push(row);
-    while (rows.length < minRows) rows.push([]);
-    const lastFull = rows.findLastIndex(x => x.length);
-    html = rows.map((r, ri) => shelf(`<div class="books">${
-      // das letzte Buch der letzten Reihe lehnt sich manchmal leicht an
-      r.map((b, bi) => spine(b, (bi === r.length-1 && r.length > 2 && ri === lastFull && hash(b.id)%2===0) ? "lean" : "")).join("")
-    }</div>`)).join("");
+    const full = Math.ceil(width + 36*S);
+    html = `<div class="hscroll"><div class="shelf" style="width:${full}px">${inner}<div class="plate"></div><div class="brackets">${brackets(full)}</div></div></div>`;
+    wall.innerHTML = html + (state.books.length ? "" : `<p class="empty-note">Noch keine Bücher. Tippe oben rechts auf ＋.</p>`);
+    const sc = wall.querySelector(".hscroll");
+    sc.scrollLeft = keep;
+    if (query){ const hit = sc.querySelector(".book:not(.dim)"); if (hit){ const r = hit.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth) sc.scrollBy({left: r.left - innerWidth/2 + r.width/2, behavior:"smooth"}); } }
+  } else {
+    const inner = wall.clientWidth - parseFloat(getComputedStyle(wall).paddingLeft) - parseFloat(getComputedStyle(wall).paddingRight) - 36*S;
+    const rowH = (240 + 46) * S;
+    const minRows = Math.max(3, Math.ceil((innerHeight - 90) / rowH));
+    const n = innerWidth <= 640 ? 3 : 6;
+    const shelf = inner_ => `<div class="shelf">${inner_}<div class="plate"></div><div class="brackets">${"<i></i>".repeat(n)}</div></div>`;
+    if (prefs.sort === "random"){
+      const rows = scatterLayout(sorted(), inner, minRows, gap);
+      html = rows.map(r => shelf(`<div class="books scatter">${
+        r.map(g => `<div class="grp" style="left:${(g.x + 18*S).toFixed(1)}px">${g.books.map(b => spine(b)).join("")}</div>`).join("")
+      }</div>`)).join("");
+    } else {
+      const rows = []; let row = [], used = 0;
+      for (const b of sorted()){
+        const w = dims(b).w + gap;
+        if (row.length && used + w > inner){ rows.push(row); row = []; used = 0; }
+        row.push(b); used += w;
+      }
+      if (row.length) rows.push(row);
+      while (rows.length < minRows) rows.push([]);
+      const lastFull = rows.findLastIndex(x => x.length);
+      html = rows.map((r, ri) => shelf(`<div class="books">${
+        // das letzte Buch der letzten Reihe lehnt sich manchmal leicht an
+        r.map((b, bi) => spine(b, (bi === r.length-1 && r.length > 2 && ri === lastFull && hash(b.id)%2===0) ? "lean" : "")).join("")
+      }</div>`)).join("");
+    }
+    wall.innerHTML = html + (state.books.length ? "" : `<p class="empty-note">Noch keine Bücher. Tippe oben rechts auf ＋.</p>`);
   }
-
-  wall.innerHTML = html + (state.books.length ? "" : `<p class="empty-note">Noch keine Bücher. Tippe oben rechts auf ＋.</p>`);
   $("#count").textContent = query ? `${hits} ${hits===1?"Buch":"Bücher"}` : "";
   $("#searchBox").classList.toggle("has-q", !!query);
 }
+// Mausrad im langen Regal: senkrecht drehen = seitlich scrollen
+$("#wall").addEventListener("wheel", e => {
+  const sc = e.target.closest(".hscroll"); if (!sc || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  sc.scrollLeft += e.deltaY; e.preventDefault();
+}, {passive:false});
 
 /* ---------- Bücher gleiten beim Umsortieren an ihren neuen Platz ---------- */
 function renderShelvesAnimated(){
