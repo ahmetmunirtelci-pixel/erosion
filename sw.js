@@ -1,6 +1,6 @@
 // Service Worker: hält die App offline verfügbar.
 // Deine Einträge werden hier NICHT gespeichert – sie liegen verschlüsselt im Browser-Speicher.
-const VERSION = "journal-v4";
+const VERSION = "journal-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.ico", "./favicon-32.png"];
 
 self.addEventListener("install", e => {

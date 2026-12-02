@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f1f0ed">
+<meta name="theme-color" content="#ffffff">
 <title>Erosion</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Special+Elite&family=Oswald:wght@600&family=Libre+Baskerville:ital@1&family=Archivo+Black&family=Space+Mono:wght@700&family=Caveat:wght@700&family=Bodoni+Moda:wght@700&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --wall:#f1f0ed;
+  --wall:#ffffff;
   --ink:#1b1b1a;
   --muted:#6e6e6b;
   --steel:#bdbdb9;
@@ -34,10 +34,7 @@
 html,body{margin:0;height:100%}
 body{
   font-family:var(--sans);color:var(--ink);
-  background:
-    radial-gradient(120% 70% at 50% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
-    linear-gradient(#f5f4f1, #ebe9e5);
-  background-attachment:fixed;
+  background:var(--wall);
   -webkit-font-smoothing:antialiased;
   overflow-x:hidden;
 }
@@ -172,7 +169,7 @@ main{padding:8px max(22px, env(safe-area-inset-right)) 60px max(22px, env(safe-a
 .sdot[data-s="error"]{background:#ff3b30}
 
 .lock{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:24px;
-  background:rgba(240,239,236,.72);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
+  background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
 .lock.show{display:grid}
 .lock-card{width:min(380px,100%);border-radius:24px;padding:30px 26px 22px;text-align:center;background:rgba(250,250,248,.8)}
 .lock-icon svg{width:44px;height:44px;color:#3a3a38}
@@ -198,8 +195,13 @@ main{padding:8px max(22px, env(safe-area-inset-right)) 60px max(22px, env(safe-a
 .set-status .sdot{position:static;display:inline-block;box-shadow:none}
 .set-err{color:#d70015;font-size:13px;margin:0 0 10px}
 #wall.single{max-width:none;padding:0 0 calc(30px + env(safe-area-inset-bottom));min-height:calc(100dvh - 80px - env(safe-area-inset-top));display:flex;flex-direction:column;justify-content:center}
-.hscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:70px 0 24px}
-.hscroll::-webkit-scrollbar{display:none}
+/* Installierte App: nichts scrollt senkrecht, Symbole bleiben fest oben, kein Nachfedern an den Rändern */
+html.app, html.app body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--wall)}
+html.app body{position:fixed;inset:0;width:100%}
+html.app .toolbar{position:fixed;top:0;left:0;right:0}
+html.app #wall.single{position:absolute;inset:0;min-height:0;padding-top:calc(60px + env(safe-area-inset-top))}
+.hscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:none;scrollbar-width:none;-ms-overflow-style:none;padding:70px 0 24px}
+.hscroll::-webkit-scrollbar{display:none;width:0;height:0;background:transparent}
 .hscroll .shelf{margin:0 22px;flex:none}
 .hscroll .shelf .books{padding-right:calc(18px * var(--S))}
 .empty-note{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
@@ -207,7 +209,7 @@ main{padding:8px max(22px, env(safe-area-inset-right)) 60px max(22px, env(safe-a
 /* ---------- Overlay / Reader ---------- */
 .overlay{
   position:fixed;inset:0;z-index:50;display:none;
-  background:rgba(236,235,231,.55);
+  background:rgba(255,255,255,.62);
   -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
 }
 .overlay.show{display:block;animation:fade .2s ease-out}
@@ -734,7 +736,7 @@ function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let 
 function scatterLayout(books, inner, minRows, gap, single = false){
   const R = rng(scatterSeed);
   const total = books.reduce((a,b) => a + dims(b).w + gap, 0);
-  if (single) inner = Math.max(inner, Math.round(total * 1.9));   // ein langes Regal
+  if (single) inner = Math.max(inner * 2, Math.round(total * 1.9));   // ein langes Regal, anfangs doppelt so lang
   let nRows = single ? 1 : Math.max(minRows, Math.ceil(total * 1.8 / inner));
   const groups = []; let i = 0;
   while (i < books.length){
@@ -773,6 +775,7 @@ function renderShelves(){
   const wall = $("#wall");
   const single = isApp();
   wall.classList.toggle("single", single);
+  document.documentElement.classList.toggle("app", single);
   const S = scale();
   const gap = 3*S;
   let hits = 0;
@@ -790,7 +793,8 @@ function renderShelves(){
       inner = `<div class="books scatter">${rows[0].map(g => `<div class="grp" style="left:${(g.x + 18*S).toFixed(1)}px">${g.books.map(b => spine(b)).join("")}</div>`).join("")}</div>`;
     } else {
       const list = sorted();
-      width = Math.max(view, list.reduce((a,b) => a + dims(b).w + gap, 0));
+      const used = list.reduce((a,b) => a + dims(b).w + gap, 0);
+      width = Math.max(view * 2, used + view * .6);   // anfangs doppelt so lang, wächst immer mit etwas Platz
       inner = `<div class="books">${list.map((b, bi) => spine(b, (bi === list.length-1 && list.length > 2 && hash(b.id)%2===0) ? "lean" : "")).join("")}</div>`;
     }
     const full = Math.ceil(width + 36*S);
