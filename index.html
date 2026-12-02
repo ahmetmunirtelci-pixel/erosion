@@ -87,11 +87,14 @@ button,a,label{touch-action:manipulation}
 .search{justify-self:center;width:40px;padding:0;gap:0;justify-content:center;cursor:pointer;overflow:hidden;
   transition:width .38s cubic-bezier(.2,.8,.2,1), padding .38s cubic-bezier(.2,.8,.2,1)}
 .search svg{opacity:.75;transition:opacity .2s}
-.search input,.search .count{flex:0 1 0;width:0;opacity:0;transition:opacity .2s}
+.search input{-webkit-appearance:none;appearance:none;padding:0;margin:0;border:0;border-radius:0}
+/* eingeklappt: Eingabefeld und Zähler nehmen keinen Platz ein, die Lupe sitzt exakt mittig */
+.search input,.search .count{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;transition:opacity .2s}
+.search svg{display:block;margin:0}
 .search:hover,.search:focus-within,.search.has-q{width:100%;padding:0 8px 0 14px;gap:8px;justify-content:flex-start;cursor:text}
 .search:hover svg,.search:focus-within svg,.search.has-q svg{opacity:.55}
-.search:hover input,.search:focus-within input,.search.has-q input{flex:1;width:100%;opacity:1;transition-delay:.12s}
-.search.has-q .count{flex:none;width:auto;opacity:1}
+.search:hover input,.search:focus-within input,.search.has-q input{position:static;flex:1;width:100%;height:auto;opacity:1;pointer-events:auto;transition-delay:.12s}
+.search.has-q .count{position:static;flex:none;width:auto;height:auto;opacity:1}
 @media (prefers-reduced-motion:reduce){.search{transition:none}}
 
 .menu{
