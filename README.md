@@ -18,4 +18,4 @@ Ein persönliches digitales Journal als Web-App: ein Bücherregal aus Stahlbüch
 | `index.html` | Die komplette App |
 | `sw.js` | Service Worker für den Offline-Modus |
 | `manifest.webmanifest` | Name und Icon für den Home-Bildschirm |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App-Icons |
+| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.ico`, `favicon-32.png` | App-Icon und Favicon (Mauerwerk-Foto) |
