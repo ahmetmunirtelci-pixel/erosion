@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f1f0ed">
-<title>Journal</title>
+<title>Erosion</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="apple-mobile-web-app-title" content="Erosion">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Special+Elite&family=Oswald:wght@600&family=Libre+Baskerville:ital@1&family=Archivo+Black&family=Space+Mono:wght@700&family=Caveat:wght@700&family=Bodoni+Moda:wght@700&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -405,7 +405,7 @@ main{padding:8px max(22px, env(safe-area-inset-right)) 60px max(22px, env(safe-a
 <div class="lock show" id="lock">
   <form class="lock-card glass" id="lockForm" autocomplete="off" novalidate>
     <div class="lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/><circle cx="12" cy="15.5" r="1.2"/></svg></div>
-    <h1>Journal</h1>
+    <h1>Erosion</h1>
     <p class="lock-sub" id="lockSub"></p>
     <div id="lockFields"></div>
     <p class="lock-err" id="lockErr" role="alert"></p>
@@ -1149,7 +1149,7 @@ function showLock(mode, msg = ""){
     go.textContent = "Journal anlegen"; alt.hidden = false; alt.textContent = "Ich habe schon ein Journal auf einem anderen Gerät";
   } else { // connect
     sub.textContent = "Verbinde dieses Gerät mit deinem bestehenden Journal im privaten GitHub-Repository.";
-    F.innerHTML = field("lkRepo", "Privates Repository", "text", 'placeholder="benutzername/monolith-data" autocapitalize="off" spellcheck="false"') +
+    F.innerHTML = field("lkRepo", "Privates Repository", "text", 'placeholder="benutzername/erosion-data" autocapitalize="off" spellcheck="false"') +
       field("lkTok", "GitHub-Token", "password", 'autocomplete="off" spellcheck="false"') +
       field("lkPw", "Journal-Passwort", "password", 'autocomplete="current-password"');
     go.textContent = "Verbinden"; alt.hidden = false; alt.textContent = "Zurück: neues Journal anlegen";
@@ -1183,7 +1183,7 @@ $("#lockForm").addEventListener("submit", async e => {
       await openSession({key, salt, iter:KDF_ITER}, emptyState());
     } else {
       const cfg = {repo: v("#lkRepo").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: v("#lkTok").trim()};
-      if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) throw new Error("Repository bitte als benutzername/monolith-data angeben.");
+      if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) throw new Error("Repository bitte als benutzername/erosion-data angeben.");
       if (!cfg.token) throw new Error("Bitte den GitHub-Token eingeben.");
       go.textContent = "Verbinde …";
       await checkRepo(cfg);
@@ -1243,9 +1243,9 @@ function renderSettings(){
       <div class="set-row"><button class="pill" id="sNow">Jetzt synchronisieren</button><button class="pill danger" id="sOff">Trennen</button></div>`
     : `
       <p>Damit Laptop und Handy dieselben Bücher sehen, wird dein Journal <b>verschlüsselt</b> in einem privaten GitHub-Repository abgelegt.</p>
-      ${field("sRepo", "Privates Repository", "text", 'placeholder="benutzername/monolith-data" autocapitalize="off" spellcheck="false"')}
+      ${field("sRepo", "Privates Repository", "text", 'placeholder="benutzername/erosion-data" autocapitalize="off" spellcheck="false"')}
       ${field("sTok", "GitHub-Token", "password", 'autocomplete="off" spellcheck="false"')}
-      <p class="hint">Token anlegen: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> → „Only select repositories“: nur <b>monolith-data</b> → Permissions: <b>Contents: Read and write</b>.</p>
+      <p class="hint">Token anlegen: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> → „Only select repositories“: nur <b>erosion-data</b> → Permissions: <b>Contents: Read and write</b>.</p>
       ${setErr ? `<p class="set-err">${esc(setErr)}</p>` : ""}
       <div class="set-row" style="margin-top:10px"><button class="pill primary" id="sCon">Verbinden</button></div>`;
   $("#setSheet").innerHTML = `
@@ -1275,7 +1275,7 @@ function renderSettings(){
       const btn = ev.currentTarget; btn.disabled = true; btn.textContent = "Verbinde …"; setErr = "";
       const cfg = {repo: $("#sRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: $("#sTok").value.trim()};
       try {
-        if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) throw new Error("Repository bitte als benutzername/monolith-data angeben.");
+        if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) throw new Error("Repository bitte als benutzername/erosion-data angeben.");
         if (!cfg.token) throw new Error("Bitte den GitHub-Token eingeben.");
         await checkRepo(cfg);
         const {env} = await pullRemote(cfg);

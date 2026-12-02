@@ -1,6 +1,6 @@
 {
-  "name": "Journal",
-  "short_name": "Journal",
+  "name": "Erosion",
+  "short_name": "Erosion",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
